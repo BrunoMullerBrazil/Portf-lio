@@ -1,0 +1,75 @@
+// Lê public/trabalhos/ e gera lib/trabalhos.json para o arquivo de trabalhos.
+// Roda sozinho antes do `npm run dev` e do `npm run build` (predev/prebuild).
+//
+// Colocou um vídeo na pasta → ele aparece em "Ver todos os trabalhos".
+// Título, cliente, ano, categoria e descrição vêm de public/trabalhos/trabalhos.json
+// (opcional, chave = nome do arquivo). Sem ele, o título sai do nome do arquivo
+// e o formato (vertical/horizontal) é lido do próprio vídeo.
+import { readdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
+import { join, parse } from "node:path";
+
+const DIR = "public/trabalhos";
+const OUT = "lib/trabalhos.json";
+const VIDEO = /\.(mp4|webm|mov|m4v)$/i;
+const IMAGE = [".jpg", ".jpeg", ".png", ".webp"];
+const FILTERS = ["brand-film", "bts", "motion", "institucional"];
+
+// largura × altura da faixa de vídeo, lidas do cabeçalho MP4 (caixa tkhd)
+function size(file) {
+  try {
+    const b = readFileSync(file);
+    let best = null;
+    for (let i = b.indexOf("tkhd"); i !== -1; i = b.indexOf("tkhd", i + 4)) {
+      const end = i - 4 + b.readUInt32BE(i - 4); // a caixa termina aqui; w/h são os últimos 8 bytes (16.16)
+      if (end > b.length || end < i + 8) continue;
+      const w = b.readUInt32BE(end - 8) / 65536, h = b.readUInt32BE(end - 4) / 65536;
+      if (w > 0 && h > 0) best = { w, h };
+    }
+    return best;
+  } catch {
+    return null;
+  }
+}
+
+const title = (base) =>
+  base
+    .replace(/[_-](9x16|16x9|1x1|4x5|vertical|horizontal)$/i, "")
+    .replace(/[-_]+/g, " ")
+    .replace(/^\w/, (c) => c.toUpperCase());
+
+const meta = existsSync(join(DIR, "trabalhos.json")) ? JSON.parse(readFileSync(join(DIR, "trabalhos.json"), "utf8")) : {};
+const files = existsSync(DIR) ? readdirSync(DIR).filter((f) => VIDEO.test(f)) : [];
+// ordem: a do trabalhos.json primeiro, o resto em ordem alfabética
+const order = Object.keys(meta);
+files.sort((a, b) => {
+  const ia = order.indexOf(a), ib = order.indexOf(b);
+  return (ia < 0 ? 1e9 : ia) - (ib < 0 ? 1e9 : ib) || a.localeCompare(b);
+});
+
+const works = files.map((f, n) => {
+  const m = meta[f] || {};
+  const base = parse(f).name;
+  const hint = /(9x16|4x5|vertical)/i.test(base) ? "vertical" : /(16x9|horizontal)/i.test(base) ? "horizontal" : null;
+  const s = size(join(DIR, f));
+  const orientation = m.orientation || hint || (s ? (s.h > s.w ? "vertical" : "horizontal") : "horizontal");
+  const poster = IMAGE.map((e) => base + e).find((p) => existsSync(join(DIR, p)));
+  const tr = (v) => (typeof v === "string" ? { pt: v, en: v } : v ? { pt: v.pt || "", en: v.en || v.pt || "" } : { pt: "", en: "" });
+  const name = tr(m.name || title(base));
+  return {
+    id: 100000 + n,
+    name,
+    client: m.client || "",
+    year: String(m.year || ""),
+    desc: tr(m.desc),
+    tags: tr(m.tags),
+    filter: FILTERS.includes(m.filter) ? m.filter : "motion",
+    vimeoId: "",
+    src: `/trabalhos/${f}`,
+    ...(poster ? { poster: `/trabalhos/${poster}` } : {}),
+    orientation,
+    featured: false,
+  };
+});
+
+writeFileSync(OUT, JSON.stringify(works, null, 2) + "\n");
+console.log(`trabalhos: ${works.length} vídeo(s) de ${DIR} → ${OUT}`);

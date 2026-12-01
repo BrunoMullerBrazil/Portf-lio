@@ -1,0 +1,51 @@
+{
+  "minha-trajetoria_9x16.mp4": {
+    "name": { "pt": "Minha Trajetória", "en": "My Path" },
+    "client": "Bruno Müller",
+    "year": "2026",
+    "filter": "motion",
+    "tags": { "pt": "Motion, colagem, direção", "en": "Motion, collage, direction" }
+  },
+  "muller-ia-com-direcao_9x16.mp4": {
+    "name": { "pt": "IA com direção", "en": "AI with direction" },
+    "client": "Müller",
+    "year": "2026",
+    "filter": "motion",
+    "tags": { "pt": "Anúncio, motion, direção", "en": "Ad, motion, direction" }
+  },
+  "desk-curvas-de-velocidade_9x16.mp4": {
+    "name": { "pt": "DESK — Curvas de velocidade", "en": "DESK — Speed curves" },
+    "client": "Müller",
+    "year": "2026",
+    "filter": "motion",
+    "tags": { "pt": "Motion educativo", "en": "Educational motion" }
+  },
+  "gloss-express-pelotas-a_9x16.mp4": {
+    "name": { "pt": "Gloss Express — Pelotas (A)", "en": "Gloss Express — Pelotas (A)" },
+    "client": "Gloss Express",
+    "year": "2026",
+    "filter": "brand-film",
+    "tags": { "pt": "UGC, motion de interface", "en": "UGC, interface motion" }
+  },
+  "gloss-express-pelotas-b_9x16.mp4": {
+    "name": { "pt": "Gloss Express — Pelotas (B)", "en": "Gloss Express — Pelotas (B)" },
+    "client": "Gloss Express",
+    "year": "2026",
+    "filter": "brand-film",
+    "tags": { "pt": "UGC, motion de interface", "en": "UGC, interface motion" }
+  },
+  "vendramini-bom-dia-desktop_16x9.mp4": {
+    "name": { "pt": "Planilha inteligente — Bom dia (desktop)", "en": "Smart spreadsheet — Good morning (desktop)" },
+    "client": "Clínica Vendramini Amorim",
+    "year": "2026",
+    "filter": "motion",
+    "tags": { "pt": "Motion de produto, SaaS", "en": "Product motion, SaaS" }
+  },
+  "vendramini-bom-dia-celular_9x16.mp4": {
+    "name": { "pt": "Planilha inteligente — Bom dia (celular)", "en": "Smart spreadsheet — Good morning (mobile)" },
+    "client": "Clínica Vendramini Amorim",
+    "year": "2026",
+    "filter": "motion",
+    "tags": { "pt": "Motion de produto, SaaS", "en": "Product motion, SaaS" }
+  }
+}
