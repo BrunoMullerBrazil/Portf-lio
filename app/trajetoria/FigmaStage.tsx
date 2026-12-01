@@ -32,6 +32,7 @@ function box(it: StageItem): React.CSSProperties {
   if (it.kind !== "text") s.height = u(it.h);
   if (it.blend) s.mixBlendMode = it.blend as React.CSSProperties["mixBlendMode"];
   if (it.kind === "text" && it.rot) s.transform = `rotate(${it.rot}deg)`;
+  if (it.z) s.zIndex = it.z;
   return s;
 }
 
@@ -85,6 +86,56 @@ function Content({ it }: { it: StageItem }) {
   );
 }
 
+/*
+ * Motion tirado do filme da trajetória:
+ *  - o boneco (camada 32) cai junto com o scroll, preso a ~28% da tela, com
+ *    atraso de mola, girando com a velocidade e balançando de lado, até sumir
+ *    entre as nuvens da seção da câmera (camadas 33/34, que ficam por cima);
+ *  - as nuvens fazem parallax em sentidos opostos;
+ *  - textos marcados como "type" são digitados letra a letra (cada letra já
+ *    ocupa o seu lugar, então o layout não mexe); na checklist, o ✓ de cada
+ *    linha estoura quando a linha termina.
+ * Só transform/opacity: a posição de cada camada continua a do Figma.
+ */
+const FALL = { i: 32, from: 446, to: 3150, pin: 0.28 };
+const DRIFT: Record<number, number> = { 6: 70, 33: -110, 34: 120 }; // Figma px de deslize por tela rolada
+const CHECKS = [48, 49, 50, 51]; // ✓ das linhas da checklist (camada 53)
+
+function prepareTyping(stage: HTMLElement) {
+  stage.querySelectorAll<HTMLElement>('[data-anim="type"]').forEach((host) => {
+    const targets = Array.from(host.querySelectorAll<HTMLElement>("li"));
+    const blocks = targets.length ? targets : Array.from(host.querySelectorAll<HTMLElement>("p, h1"));
+    blocks.forEach((b) => {
+      const text = b.textContent || "";
+      b.setAttribute("aria-label", text);
+      b.textContent = "";
+      for (const ch of Array.from(text)) {
+        const sp = document.createElement("span");
+        sp.textContent = ch;
+        sp.className = styles.ch;
+        sp.setAttribute("aria-hidden", "true");
+        b.appendChild(sp);
+      }
+    });
+  });
+}
+
+function typeOut(host: HTMLElement, delay: number) {
+  const lines = Array.from(host.querySelectorAll<HTMLElement>("li"));
+  const groups = lines.length ? lines : [host];
+  const checks = host.dataset.i === "53" ? CHECKS.map((n) => document.querySelector<HTMLElement>(`[data-i="${n}"]`)) : [];
+  let t = delay + (host.dataset.i === "53" ? 900 : 0); // a lista começa depois do título dela
+  groups.forEach((g, gi) => {
+    const chars = Array.from(g.querySelectorAll<HTMLElement>("." + styles.ch));
+    const step = Math.max(14, Math.min(34, 2200 / Math.max(chars.length, 1))); // frase longa digita mais rápido
+    chars.forEach((c, k) => window.setTimeout(() => c.classList.add(styles.on), t + k * step));
+    t += chars.length * step;
+    const chk = checks[gi];
+    if (chk) window.setTimeout(() => chk.classList.add(styles.in), t + 60);
+    t += lines.length ? 180 : 0;
+  });
+}
+
 export default function FigmaStage() {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -95,24 +146,71 @@ export default function FigmaStage() {
     if (!("IntersectionObserver" in window)) return;
 
     stage.classList.add(styles.armed);
+    prepareTyping(stage);
     const els = Array.from(stage.querySelectorAll<HTMLElement>("[data-anim]"));
+    const synced = new Set(CHECKS.map(String));
 
     const io = new IntersectionObserver(
       (entries) => {
         const entering = entries
           .filter((e) => e.isIntersecting)
-          .map((e) => e.target as HTMLElement)
+          .map((e) => (e.target.firstElementChild?.hasAttribute("data-anim") ? e.target.firstElementChild : e.target) as HTMLElement)
           .sort((a, b) => Number(a.dataset.y) - Number(b.dataset.y) || Number(a.dataset.i) - Number(b.dataset.i));
         entering.forEach((el, n) => {
-          el.style.transitionDelay = `${Math.min(n * 90, 900)}ms`;
+          const delay = Math.min(n * 90, 900);
+          io.unobserve(el.dataset.anim === "drive" && el.parentElement ? el.parentElement : el);
+          if (synced.has(el.dataset.i || "")) return; // estoura quando a linha dela termina
+          el.style.transitionDelay = `${delay}ms`;
           el.classList.add(styles.in);
-          io.unobserve(el);
+          if (el.dataset.anim === "type") typeOut(el, delay + 250);
         });
       },
       { rootMargin: "0px 0px -12% 0px", threshold: 0.08 }
     );
-    els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
+    // o que entra deslocado para fora do quadro (drive) é observado pela posição original da camada
+    els.forEach((el) => io.observe(el.dataset.anim === "drive" && el.parentElement ? el.parentElement : el));
+
+    // ── scroll: queda do boneco + parallax das nuvens ──
+    const box = (i: number) => stage.querySelector<HTMLElement>(`[data-i="${i}"]`)?.parentElement ?? null;
+    const man = box(FALL.i);
+    const drift = Object.entries(DRIFT)
+      .map(([i, amp]) => ({ el: box(Number(i)), amp, it: STAGE.find((s) => s.i === Number(i))! }))
+      .filter((d) => d.el);
+    if (man) man.style.transformOrigin = "50% 45%";
+    let cur = 0, vel = 0, raf = 0, last = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const r = stage.getBoundingClientRect();
+      const u = r.width / FRAME_W;
+      const vh = window.innerHeight;
+      if (man && u > 0) {
+        // onde o boneco deveria estar para ficar preso na tela (em px do Figma)
+        const target = Math.min(FALL.to - FALL.from, Math.max(0, (vh * FALL.pin - r.top) / u - FALL.from));
+        // mola criticamente amortecida: segue o scroll com um atraso vivo
+        const k = 90, c = 2 * Math.sqrt(k) * 0.72;
+        vel += ((target - cur) * k - vel * c) * dt;
+        cur += vel * dt;
+        const fall = Math.min(1, cur / 160); // parado no topo, nada gira
+        const spin = Math.max(-28, Math.min(28, vel * 0.02)) + 9 * Math.sin(cur * 0.006) * fall;
+        const sway = 26 * Math.sin(cur * 0.0042) * fall;
+        const stretch = 1 + Math.min(0.08, Math.abs(vel) * 0.00006);
+        man.style.transform = `translate3d(${sway * u}px, ${cur * u}px, 0) rotate(${spin}deg) scale(${2 - stretch}, ${stretch})`;
+      }
+      for (const d of drift) {
+        const it = d.it as { y: number; h?: number };
+        const mid = r.top + (it.y + (it.h ?? 0) / 2) * u;
+        const off = (mid - vh / 2) / vh; // -1..1 enquanto atravessa a tela
+        if (off > -1.5 && off < 1.5) d.el!.style.transform = `translate3d(${off * d.amp * u}px, ${off * Math.abs(d.amp) * 0.25 * u}px, 0)`;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(raf);
+    };
   }, []);
 
   return (
