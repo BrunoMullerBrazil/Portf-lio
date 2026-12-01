@@ -12,3 +12,5 @@ e o link colado no editor do arquivo de trabalhos. Esta pasta fica fora de
 | minha-trajetoria_9x16.mp4 | Minha Trajetória | 576×1024 | 1 min 21 s |
 | vendramini-bom-dia-celular_9x16.mp4 | Vendramini — "Bom dia, Dra. Dâmia" (celular) | 720×1552 | 4,5 s |
 | vendramini-bom-dia-desktop_16x9.mp4 | Vendramini — "Bom dia, Dra. Dâmia" (desktop) | 1280×720 | 4,5 s |
+| gloss-express-pelotas-a_9x16.mp4 | Gloss Express — salões em Pelotas (UGC + telas do app), versão A | 720×1280 | 23 s |
+| gloss-express-pelotas-b_9x16.mp4 | Gloss Express — salões em Pelotas (UGC + telas do app), versão B | 720×1280 | 21 s |
