@@ -1,5 +1,6 @@
 import type { Translated } from "@/lib/LanguageContext";
 import data from "./projects.json";
+import folder from "./trabalhos.json";
 
 /*
  * Every audiovisual project on the site. The data lives in projects.json so
@@ -20,6 +21,8 @@ export type ProjectData = {
   vimeoHash?: string; // unlisted videos need the hash from their share link
   orientation: "horizontal" | "vertical";
   featured?: boolean; // false = archive only
+  src?: string; // vídeo da pasta public/trabalhos (em vez do Vimeo)
+  poster?: string; // imagem de capa opcional ao lado do vídeo na pasta
 };
 
 export type Project = ProjectData & { num: string };
@@ -27,7 +30,10 @@ export type Project = ProjectData & { num: string };
 const pad = (n: number) => (n < 10 ? "0" : "") + n;
 
 export const PROJECT_DATA = data as ProjectData[];
-export const PROJECTS: Project[] = PROJECT_DATA.map((p, i) => ({ ...p, num: pad(i + 1) }));
+// Vídeos da pasta public/trabalhos (lista gerada por scripts/trabalhos.mjs):
+// entram só no arquivo, depois dos trabalhos do Vimeo.
+export const FOLDER_DATA = folder as ProjectData[];
+export const PROJECTS: Project[] = [...PROJECT_DATA, ...FOLDER_DATA].map((p, i) => ({ ...p, num: pad(i + 1) }));
 export const FEATURED: Project[] = PROJECT_DATA.filter((p) => p.featured !== false).map((p, i) => ({
   ...p,
   num: pad(i + 1),

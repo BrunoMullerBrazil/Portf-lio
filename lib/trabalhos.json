@@ -1,0 +1,163 @@
+[
+  {
+    "id": 100000,
+    "name": {
+      "pt": "Minha Trajetória",
+      "en": "My Path"
+    },
+    "client": "Bruno Müller",
+    "year": "2026",
+    "desc": {
+      "pt": "",
+      "en": ""
+    },
+    "tags": {
+      "pt": "Motion, colagem, direção",
+      "en": "Motion, collage, direction"
+    },
+    "filter": "motion",
+    "vimeoId": "",
+    "src": "/trabalhos/minha-trajetoria_9x16.mp4",
+    "poster": "/trabalhos/minha-trajetoria_9x16.webp",
+    "orientation": "vertical",
+    "featured": false
+  },
+  {
+    "id": 100001,
+    "name": {
+      "pt": "IA com direção",
+      "en": "AI with direction"
+    },
+    "client": "Müller",
+    "year": "2026",
+    "desc": {
+      "pt": "",
+      "en": ""
+    },
+    "tags": {
+      "pt": "Anúncio, motion, direção",
+      "en": "Ad, motion, direction"
+    },
+    "filter": "motion",
+    "vimeoId": "",
+    "src": "/trabalhos/muller-ia-com-direcao_9x16.mp4",
+    "poster": "/trabalhos/muller-ia-com-direcao_9x16.webp",
+    "orientation": "vertical",
+    "featured": false
+  },
+  {
+    "id": 100002,
+    "name": {
+      "pt": "DESK — Curvas de velocidade",
+      "en": "DESK — Speed curves"
+    },
+    "client": "Müller",
+    "year": "2026",
+    "desc": {
+      "pt": "",
+      "en": ""
+    },
+    "tags": {
+      "pt": "Motion educativo",
+      "en": "Educational motion"
+    },
+    "filter": "motion",
+    "vimeoId": "",
+    "src": "/trabalhos/desk-curvas-de-velocidade_9x16.mp4",
+    "poster": "/trabalhos/desk-curvas-de-velocidade_9x16.webp",
+    "orientation": "vertical",
+    "featured": false
+  },
+  {
+    "id": 100003,
+    "name": {
+      "pt": "Gloss Express — Pelotas (A)",
+      "en": "Gloss Express — Pelotas (A)"
+    },
+    "client": "Gloss Express",
+    "year": "2026",
+    "desc": {
+      "pt": "",
+      "en": ""
+    },
+    "tags": {
+      "pt": "UGC, motion de interface",
+      "en": "UGC, interface motion"
+    },
+    "filter": "brand-film",
+    "vimeoId": "",
+    "src": "/trabalhos/gloss-express-pelotas-a_9x16.mp4",
+    "poster": "/trabalhos/gloss-express-pelotas-a_9x16.webp",
+    "orientation": "vertical",
+    "featured": false
+  },
+  {
+    "id": 100004,
+    "name": {
+      "pt": "Gloss Express — Pelotas (B)",
+      "en": "Gloss Express — Pelotas (B)"
+    },
+    "client": "Gloss Express",
+    "year": "2026",
+    "desc": {
+      "pt": "",
+      "en": ""
+    },
+    "tags": {
+      "pt": "UGC, motion de interface",
+      "en": "UGC, interface motion"
+    },
+    "filter": "brand-film",
+    "vimeoId": "",
+    "src": "/trabalhos/gloss-express-pelotas-b_9x16.mp4",
+    "poster": "/trabalhos/gloss-express-pelotas-b_9x16.webp",
+    "orientation": "vertical",
+    "featured": false
+  },
+  {
+    "id": 100005,
+    "name": {
+      "pt": "Planilha inteligente — Bom dia (desktop)",
+      "en": "Smart spreadsheet — Good morning (desktop)"
+    },
+    "client": "Clínica Vendramini Amorim",
+    "year": "2026",
+    "desc": {
+      "pt": "",
+      "en": ""
+    },
+    "tags": {
+      "pt": "Motion de produto, SaaS",
+      "en": "Product motion, SaaS"
+    },
+    "filter": "motion",
+    "vimeoId": "",
+    "src": "/trabalhos/vendramini-bom-dia-desktop_16x9.mp4",
+    "poster": "/trabalhos/vendramini-bom-dia-desktop_16x9.webp",
+    "orientation": "horizontal",
+    "featured": false
+  },
+  {
+    "id": 100006,
+    "name": {
+      "pt": "Planilha inteligente — Bom dia (celular)",
+      "en": "Smart spreadsheet — Good morning (mobile)"
+    },
+    "client": "Clínica Vendramini Amorim",
+    "year": "2026",
+    "desc": {
+      "pt": "",
+      "en": ""
+    },
+    "tags": {
+      "pt": "Motion de produto, SaaS",
+      "en": "Product motion, SaaS"
+    },
+    "filter": "motion",
+    "vimeoId": "",
+    "src": "/trabalhos/vendramini-bom-dia-celular_9x16.mp4",
+    "poster": "/trabalhos/vendramini-bom-dia-celular_9x16.webp",
+    "orientation": "vertical",
+    "featured": false
+  }
+]

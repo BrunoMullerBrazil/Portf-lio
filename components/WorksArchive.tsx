@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLanguage, t, type Translated } from "@/lib/LanguageContext";
 import { dict } from "@/lib/translations";
-import { PROJECT_DATA, PROJECTS, vimeoPageUrl, vimeoPlayerUrl, type Project, type ProjectData } from "@/lib/projects";
+import { withBasePath } from "@/lib/basePath";
+import { FOLDER_DATA, PROJECT_DATA, PROJECTS, vimeoPageUrl, vimeoPlayerUrl, type Project, type ProjectData } from "@/lib/projects";
 import { commitFiles, getToken, setToken } from "@/lib/ghPublish";
 import { SplitText } from "./SplitText";
 
@@ -19,6 +20,8 @@ import { SplitText } from "./SplitText";
  *   - a tile expands into the player (FLIP from the tile's rect) and
  *     collapses back into it.
  * Thumbnails come from Vimeo's public oEmbed (no keys), cached per session.
+ * Videos dropped in public/trabalhos play from the site itself (see
+ * scripts/trabalhos.mjs); their thumbnail is a frame of the video.
  */
 
 const F = 1000 / 24;
@@ -111,7 +114,7 @@ export default function WorksArchive() {
     document.body.classList.toggle("traj-editing", editing && open);
   }, [editing, open]);
 
-  const ALL: Project[] = editing ? list.map((p, i) => ({ ...p, num: pad(i + 1) })) : PROJECTS;
+  const ALL: Project[] = editing ? [...list, ...FOLDER_DATA].map((p, i) => ({ ...p, num: pad(i + 1) })) : PROJECTS;
   const items = filter === "all" || editing ? ALL : ALL.filter((p) => p.filter === filter);
   const usedFilters = FILTERS.filter((f) => f.value === "all" || ALL.some((p) => p.filter === f.value));
 
@@ -121,6 +124,7 @@ export default function WorksArchive() {
     if (!open) return;
     let alive = true;
     ALL.forEach(async (p) => {
+      if (p.src) return; // vídeo da pasta: a capa é um quadro dele
       const info = await vimeoInfo(p);
       if (alive && info?.thumb) setThumbs((s) => (s[p.vimeoId] ? s : { ...s, [p.vimeoId]: info.thumb! }));
     });
@@ -353,7 +357,7 @@ export default function WorksArchive() {
                 )}
                 {items.map((p, i) => (
                   <div key={p.id + filter} className="arc-cell" style={{ "--i": i + (editing ? 1 : 0) } as React.CSSProperties}>
-                  {editing && (
+                  {editing && !p.src && (
                     <div className="arc-tools">
                       <button type="button" title="Destaque na home" className={p.featured === false ? "" : "on"} onClick={() => toggleFeatured(p.id)}>★</button>
                       <button type="button" title="Mover para trás" onClick={() => moveItem(p.id, -1)}>↑</button>
@@ -366,14 +370,21 @@ export default function WorksArchive() {
                     type="button"
                     className="arc-tile"
                     onClick={(e) =>
-                      editing
+                      editing && !p.src
                         ? setForm(list.find((x) => x.id === p.id) || null)
                         : play(p, e.currentTarget.querySelector(".arc-thumb") as HTMLElement)
                     }
                     data-cursor="click"
                   >
                     <span className="arc-thumb" data-orient={p.orientation}>
-                      {thumbs[p.vimeoId] ? (
+                      {p.src ? (
+                        p.poster ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={withBasePath(p.poster)} alt="" loading="lazy" />
+                        ) : (
+                          <video src={withBasePath(p.src) + "#t=0.8"} muted playsInline preload="metadata" aria-hidden="true" />
+                        )
+                      ) : thumbs[p.vimeoId] ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={thumbs[p.vimeoId]} alt="" loading="lazy" />
                       ) : null}
@@ -430,7 +441,10 @@ export default function WorksArchive() {
                     // eslint-disable-next-line @next/next/no-img-element
                     <img className="arc-frame-poster" src={thumbs[playing.vimeoId]} alt="" />
                   )}
-                  {videoOn && (
+                  {videoOn && playing.src && (
+                    <video src={withBasePath(playing.src)} poster={playing.poster ? withBasePath(playing.poster) : undefined} controls autoPlay playsInline title={t(playing.name, lang)} />
+                  )}
+                  {videoOn && !playing.src && (
                     <iframe
                       src={vimeoPlayerUrl(playing, "autoplay=1&title=0&byline=0&portrait=0")}
                       allow="autoplay; fullscreen; picture-in-picture"
