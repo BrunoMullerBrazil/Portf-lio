@@ -22,8 +22,11 @@ import { usePathname } from "next/navigation";
  *   corte     WorkIntro + CSS            directional wipe between projects
  *   depth     [data-depth="0.05"]        scroll parallax (+ slower, − faster)
  *   dolly     [data-dolly]               frame scales in as it enters
- *             [data-dolly="1.08"]        …or arrives close (bigger) and backs
- *                                        off into place — profundidade
+ *             [data-dolly="1.08"]        …or arrives close (bigger) and backs off
+ *   esteira   [data-belt]                enters curved over the bottom edge, like
+ *                                        a belt rolling round a drum (bulging
+ *                                        toward the viewer), and flattens
+ *                                        as it rises (perspective rotateX)
  *   scrub     [data-progress="a b"]      writes --prog 0→1 (top at a·vh →
  *                                        bottom at b·vh); CSS maps it
  *   kinetic   [data-kinetic]             Franie chars: weight follows the
@@ -41,6 +44,11 @@ const MAG_DIST = 90;
 const MAG_FORCE = 0.32;
 const DEPTH_CLAMP = 90;
 const DOLLY_FROM = 0.9;
+// esteira: até onde a curva vai (da base da tela até BELT_TOP·vh) e quanto ela inclina
+const BELT_TOP = 0.55;
+const BELT_ANGLE = 34;
+const LENS_BULGE = 0.07; // olho de peixe aproximado: +7% de largura, −4% de altura na base
+const CA_MAX = 5; // px de separação vermelho/ciano no movimento mais rápido
 const FPS = 24;
 
 type Track = {
@@ -48,6 +56,11 @@ type Track = {
   depth: number;
   dolly: boolean;
   from: number; // dolly start scale (<1 vem de longe, >1 chega perto)
+  belt: boolean;
+  rx: number; // esteira: inclinação atual (graus)
+  bulge: number; // lente: estufa na horizontal perto da base
+  ca: number; // aberração cromática (px), segue a velocidade da curva
+  caOn: boolean;
   y: number;
   s: number;
   vs: number; // dolly scale velocity (spring)
@@ -165,6 +178,17 @@ export default function MotionSystem() {
         return;
       }
       const dolly = el.hasAttribute("data-dolly");
+      const belt = el.hasAttribute("data-belt");
+      if (belt) {
+        el.style.transformOrigin = "50% 0%";
+        // a perspectiva vai no pai — menos no body/html: ali ela tornaria o
+        // body o bloco de referência de tudo que é position:fixed (grão,
+        // menu, WhatsApp) e esticaria a página
+        const host = el.parentElement;
+        if (host && host !== document.body && host !== document.documentElement) {
+          if (!host.style.perspective) host.style.perspective = "1100px";
+        } else el.dataset.beltSelf = "1";
+      }
       const fromAttr = parseFloat(el.dataset.dolly || "");
       // no celular a distância é menor: a tela é pequena e o gesto é curto
       const from0 = Number.isFinite(fromAttr) && fromAttr > 0 ? fromAttr : DOLLY_FROM;
@@ -175,6 +199,11 @@ export default function MotionSystem() {
         depth: parseFloat(el.dataset.depth || "0") || 0,
         dolly,
         from,
+        belt,
+        rx: 0,
+        bulge: 0,
+        ca: 0,
+        caOn: false,
         y: 0,
         s: dolly ? from : 1,
         vs: 0,
@@ -210,7 +239,7 @@ export default function MotionSystem() {
         ...Array.from(scope.querySelectorAll(sel)),
       ] as HTMLElement[];
       pick(".reveal").forEach(observeReveal);
-      pick("[data-depth],[data-dolly],[data-progress]").forEach(registerTrack);
+      pick("[data-depth],[data-dolly],[data-belt],[data-progress]").forEach(registerTrack);
       pick("[data-kinetic],[data-kinetic-block]").forEach(registerKin);
       pick("[data-lens]").forEach(registerLens);
       if (pick("[data-scene]").length) {
@@ -417,12 +446,12 @@ export default function MotionSystem() {
       if (scrolled || frameNo % 30 === 0) updateScene(vh, false);
 
       // ── Tracks: depth / dolly / scrub (reads, then writes)
-      const writes: [Track, number, number][] = [];
+      const writes: [Track, number, number, number][] = [];
       const progWrites: [Track, number][] = [];
       tracks.forEach((t) => {
         if (!t.active) return;
         if (fs && (fs === t.el || fs.contains(t.el))) {
-          writes.push([t, 0, 1]);
+          writes.push([t, 0, 1, 0]);
           return;
         }
         const r = t.el.getBoundingClientRect();
@@ -430,7 +459,7 @@ export default function MotionSystem() {
           const span = vh * (t.pa - t.pb) + r.height;
           const pv = span > 0 ? clamp((vh * t.pa - (r.top - t.y)) / span, 0, 1) : 1;
           if (Math.abs(pv - t.p) > 0.0008) progWrites.push([t, pv]);
-          if (!t.depth && !t.dolly) return;
+          if (!t.depth && !t.dolly && !t.belt) return;
         }
         const cy = r.top + r.height / 2 - t.y;
         let ty = 0;
@@ -445,7 +474,17 @@ export default function MotionSystem() {
           const prog = clamp((vh - top0) / (vh * 0.75), 0, 1);
           ts = t.from + (1 - t.from) * easeOut(prog);
         }
-        writes.push([t, ty, ts]);
+        let ta = 0;
+        if (t.belt) {
+          // 0 acima de BELT_TOP·vh, 1 encostado na base: a curva do rolo
+          const k = clamp((r.top - t.y - vh * BELT_TOP) / (vh * (1 - BELT_TOP)), 0, 1);
+          const e = k * k * (3 - 2 * k);
+          ta = BELT_ANGLE * (small ? 0.7 : 1) * e; // positivo: a base vem para fora, o rolo fica do lado de quem vê
+          ty += 46 * e;
+          ts *= 1 - 0.05 * e;
+          t.bulge = e;
+        }
+        writes.push([t, ty, ts, ta]);
       });
 
       // ── Kinetic type: reads
@@ -512,15 +551,52 @@ export default function MotionSystem() {
         t.p = pv;
         t.el.style.setProperty("--prog", pv.toFixed(4));
       });
-      writes.forEach(([t, ty, ts]) => {
+      writes.forEach(([t, ty, ts, ta]) => {
         const ny = lerp(t.y, ty, 0.18);
         let ns = t.s;
         if (t.dolly) [ns, t.vs] = spring(t.s, t.vs, ts, dts, 120, 0.78);
+        else if (t.belt) ns = lerp(t.s, ts, 0.18);
+        if (t.belt) {
+          const na = lerp(t.rx, ta, 0.18);
+          // aberração + glitch: proporcionais à velocidade da curva (graus/s)
+          const vel = Math.abs(na - t.rx) / Math.max(dts, 1 / 240);
+          const caT = small ? 0 : clamp(vel * 0.05, 0, CA_MAX);
+          t.ca = caT > t.ca ? lerp(t.ca, caT, 0.5) : lerp(t.ca, caT, 0.12);
+          if (Math.abs(na - t.rx) > 0.01) {
+            t.rx = na;
+            if (t.el.dataset.beltSelf) t.el.style.setProperty("transform", `perspective(1100px) rotateX(${na.toFixed(2)}deg)`);
+            else t.el.style.setProperty("rotate", `x ${na.toFixed(2)}deg`);
+          }
+          if (t.ca > 0.35) {
+            const c = t.ca.toFixed(2);
+            t.el.style.setProperty(
+              "filter",
+              `drop-shadow(${c}px 0 0 rgba(255,40,70,.55)) drop-shadow(-${c}px 0 0 rgba(40,220,255,.5))`
+            );
+            t.caOn = true;
+          } else if (t.caOn) {
+            t.el.style.removeProperty("filter"); // devolve o filtro do .reveal
+            t.caOn = false;
+          }
+        }
         if (Math.abs(ny - t.y) > 0.01 || Math.abs(ns - t.s) > 0.00005) {
           t.y = ny;
           t.s = ns;
-          if (t.depth) t.el.style.setProperty("translate", `0 ${ny.toFixed(2)}px`);
+          if (t.depth || t.belt) t.el.style.setProperty("translate", `0 ${ny.toFixed(2)}px`);
           if (t.dolly) t.el.style.setProperty("scale", ns.toFixed(4));
+          else if (t.belt) {
+            const b = small ? t.bulge * 0.5 : t.bulge;
+            t.el.style.setProperty("scale", `${(ns * (1 + LENS_BULGE * b)).toFixed(4)} ${(ns * (1 - LENS_BULGE * 0.6 * b)).toFixed(4)}`);
+          }
+        }
+        // glitch: tranco horizontal curto enquanto a aberração está forte
+        if (t.belt && t.ca > 1.2) {
+          const j = (Math.random() < 0.35 ? (Math.random() - 0.5) * t.ca * 2.2 : 0).toFixed(2);
+          t.el.style.setProperty("translate", `${j}px ${t.y.toFixed(2)}px`);
+          t.el.dataset.glitch = "1";
+        } else if (t.el.dataset.glitch) {
+          t.el.style.setProperty("translate", `0 ${t.y.toFixed(2)}px`); // o tranco não fica parado fora do lugar
+          delete t.el.dataset.glitch;
         }
       });
 
