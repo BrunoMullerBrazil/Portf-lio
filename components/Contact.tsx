@@ -45,7 +45,7 @@ export default function Contact() {
       data-scene="05"
       data-scene-label={t({ pt: "Contato", en: "Contact" }, lang)}
     >
-      <div className="reveal">
+      <div className="reveal" data-dolly="1.08">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           data-depth="0.06"
@@ -55,7 +55,7 @@ export default function Contact() {
         />
       </div>
       <div>
-        <div className="contact-links">
+        <div className="contact-links" data-dolly="1.05">
           {LINKS.map((l, i) => (
             <a
               key={l.href}

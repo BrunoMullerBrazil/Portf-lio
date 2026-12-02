@@ -22,6 +22,8 @@ import { usePathname } from "next/navigation";
  *   corte     WorkIntro + CSS            directional wipe between projects
  *   depth     [data-depth="0.05"]        scroll parallax (+ slower, − faster)
  *   dolly     [data-dolly]               frame scales in as it enters
+ *             [data-dolly="1.08"]        …or arrives close (bigger) and backs
+ *                                        off into place — profundidade
  *   scrub     [data-progress="a b"]      writes --prog 0→1 (top at a·vh →
  *                                        bottom at b·vh); CSS maps it
  *   kinetic   [data-kinetic]             Franie chars: weight follows the
@@ -45,6 +47,7 @@ type Track = {
   el: HTMLElement;
   depth: number;
   dolly: boolean;
+  from: number; // dolly start scale (<1 vem de longe, >1 chega perto)
   y: number;
   s: number;
   vs: number; // dolly scale velocity (spring)
@@ -162,13 +165,18 @@ export default function MotionSystem() {
         return;
       }
       const dolly = el.hasAttribute("data-dolly");
+      const fromAttr = parseFloat(el.dataset.dolly || "");
+      // no celular a distância é menor: a tela é pequena e o gesto é curto
+      const from0 = Number.isFinite(fromAttr) && fromAttr > 0 ? fromAttr : DOLLY_FROM;
+      const from = window.innerWidth <= 768 ? 1 + (from0 - 1) * 0.6 : from0;
       const [pa, pb] = (el.dataset.progress || "1 0").trim().split(/\s+/).map(Number);
       tracks.set(el, {
         el,
         depth: parseFloat(el.dataset.depth || "0") || 0,
         dolly,
+        from,
         y: 0,
-        s: dolly ? DOLLY_FROM : 1,
+        s: dolly ? from : 1,
         vs: 0,
         prog,
         pa: Number.isFinite(pa) ? pa : 1,
@@ -435,7 +443,7 @@ export default function MotionSystem() {
           const h0 = r.height / t.s;
           const top0 = cy - h0 / 2;
           const prog = clamp((vh - top0) / (vh * 0.75), 0, 1);
-          ts = DOLLY_FROM + (1 - DOLLY_FROM) * easeOut(prog);
+          ts = t.from + (1 - t.from) * easeOut(prog);
         }
         writes.push([t, ty, ts]);
       });
