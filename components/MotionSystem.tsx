@@ -181,8 +181,13 @@ export default function MotionSystem() {
       const belt = el.hasAttribute("data-belt");
       if (belt) {
         el.style.transformOrigin = "50% 0%";
+        // a perspectiva vai no pai — menos no body/html: ali ela tornaria o
+        // body o bloco de referência de tudo que é position:fixed (grão,
+        // menu, WhatsApp) e esticaria a página
         const host = el.parentElement;
-        if (host && !host.style.perspective) host.style.perspective = "1100px";
+        if (host && host !== document.body && host !== document.documentElement) {
+          if (!host.style.perspective) host.style.perspective = "1100px";
+        } else el.dataset.beltSelf = "1";
       }
       const fromAttr = parseFloat(el.dataset.dolly || "");
       // no celular a distância é menor: a tela é pequena e o gesto é curto
@@ -559,7 +564,8 @@ export default function MotionSystem() {
           t.ca = caT > t.ca ? lerp(t.ca, caT, 0.5) : lerp(t.ca, caT, 0.12);
           if (Math.abs(na - t.rx) > 0.01) {
             t.rx = na;
-            t.el.style.setProperty("rotate", `x ${na.toFixed(2)}deg`);
+            if (t.el.dataset.beltSelf) t.el.style.setProperty("transform", `perspective(1100px) rotateX(${na.toFixed(2)}deg)`);
+            else t.el.style.setProperty("rotate", `x ${na.toFixed(2)}deg`);
           }
           if (t.ca > 0.35) {
             const c = t.ca.toFixed(2);

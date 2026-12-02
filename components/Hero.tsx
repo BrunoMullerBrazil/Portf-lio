@@ -113,6 +113,24 @@ export default function Hero() {
         }, i * 130);
       });
     }
+    // loop: ao voltar do fim para o começo, a abertura toca de novo
+    function replayHero() {
+      const words = rootRef.current?.querySelectorAll<HTMLElement>(".hg-w");
+      words?.forEach((el) => {
+        el.style.transition = "none";
+        el.style.transform = "";
+        el.style.opacity = "";
+        el.style.filter = "";
+      });
+      void rootRef.current?.offsetHeight;
+      words?.forEach((el) => (el.style.transition = ""));
+      const st = heroStickyRef.current;
+      st?.classList.remove("loop-in");
+      void st?.offsetHeight;
+      st?.classList.add("loop-in");
+      window.setTimeout(doHeroReveal, 120);
+    }
+    window.addEventListener("site:loop", replayHero);
     let revealObserver: MutationObserver | null = null;
     if (document.body.classList.contains("site-ready")) {
       doHeroReveal();
@@ -428,6 +446,7 @@ export default function Hero() {
       if (scrollRaf !== null) cancelAnimationFrame(scrollRaf);
       window.removeEventListener("scroll", onScroll);
       revealObserver?.disconnect();
+      window.removeEventListener("site:loop", replayHero);
       document.removeEventListener("mousemove", onMouseMoveKick);
       window.removeEventListener("load", onLoad);
       window.removeEventListener("resize", initM);
