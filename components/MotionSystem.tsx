@@ -47,6 +47,8 @@ const DOLLY_FROM = 0.9;
 // esteira: até onde a curva vai (da base da tela até BELT_TOP·vh) e quanto ela inclina
 const BELT_TOP = 0.55;
 const BELT_ANGLE = 34;
+const LENS_BULGE = 0.07; // olho de peixe aproximado: +7% de largura, −4% de altura na base
+const CA_MAX = 5; // px de separação vermelho/ciano no movimento mais rápido
 const FPS = 24;
 
 type Track = {
@@ -56,6 +58,9 @@ type Track = {
   from: number; // dolly start scale (<1 vem de longe, >1 chega perto)
   belt: boolean;
   rx: number; // esteira: inclinação atual (graus)
+  bulge: number; // lente: estufa na horizontal perto da base
+  ca: number; // aberração cromática (px), segue a velocidade da curva
+  caOn: boolean;
   y: number;
   s: number;
   vs: number; // dolly scale velocity (spring)
@@ -191,6 +196,9 @@ export default function MotionSystem() {
         from,
         belt,
         rx: 0,
+        bulge: 0,
+        ca: 0,
+        caOn: false,
         y: 0,
         s: dolly ? from : 1,
         vs: 0,
@@ -469,6 +477,7 @@ export default function MotionSystem() {
           ta = BELT_ANGLE * (small ? 0.7 : 1) * e; // positivo: a base vem para fora, o rolo fica do lado de quem vê
           ty += 46 * e;
           ts *= 1 - 0.05 * e;
+          t.bulge = e;
         }
         writes.push([t, ty, ts, ta]);
       });
@@ -544,16 +553,44 @@ export default function MotionSystem() {
         else if (t.belt) ns = lerp(t.s, ts, 0.18);
         if (t.belt) {
           const na = lerp(t.rx, ta, 0.18);
+          // aberração + glitch: proporcionais à velocidade da curva (graus/s)
+          const vel = Math.abs(na - t.rx) / Math.max(dts, 1 / 240);
+          const caT = small ? 0 : clamp(vel * 0.05, 0, CA_MAX);
+          t.ca = caT > t.ca ? lerp(t.ca, caT, 0.5) : lerp(t.ca, caT, 0.12);
           if (Math.abs(na - t.rx) > 0.01) {
             t.rx = na;
             t.el.style.setProperty("rotate", `x ${na.toFixed(2)}deg`);
+          }
+          if (t.ca > 0.35) {
+            const c = t.ca.toFixed(2);
+            t.el.style.setProperty(
+              "filter",
+              `drop-shadow(${c}px 0 0 rgba(255,40,70,.55)) drop-shadow(-${c}px 0 0 rgba(40,220,255,.5))`
+            );
+            t.caOn = true;
+          } else if (t.caOn) {
+            t.el.style.removeProperty("filter"); // devolve o filtro do .reveal
+            t.caOn = false;
           }
         }
         if (Math.abs(ny - t.y) > 0.01 || Math.abs(ns - t.s) > 0.00005) {
           t.y = ny;
           t.s = ns;
           if (t.depth || t.belt) t.el.style.setProperty("translate", `0 ${ny.toFixed(2)}px`);
-          if (t.dolly || t.belt) t.el.style.setProperty("scale", ns.toFixed(4));
+          if (t.dolly) t.el.style.setProperty("scale", ns.toFixed(4));
+          else if (t.belt) {
+            const b = small ? t.bulge * 0.5 : t.bulge;
+            t.el.style.setProperty("scale", `${(ns * (1 + LENS_BULGE * b)).toFixed(4)} ${(ns * (1 - LENS_BULGE * 0.6 * b)).toFixed(4)}`);
+          }
+        }
+        // glitch: tranco horizontal curto enquanto a aberração está forte
+        if (t.belt && t.ca > 1.2) {
+          const j = (Math.random() < 0.35 ? (Math.random() - 0.5) * t.ca * 2.2 : 0).toFixed(2);
+          t.el.style.setProperty("translate", `${j}px ${t.y.toFixed(2)}px`);
+          t.el.dataset.glitch = "1";
+        } else if (t.el.dataset.glitch) {
+          t.el.style.setProperty("translate", `0 ${t.y.toFixed(2)}px`); // o tranco não fica parado fora do lugar
+          delete t.el.dataset.glitch;
         }
       });
 
