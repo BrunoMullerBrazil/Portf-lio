@@ -35,8 +35,8 @@
       "en": ""
     },
     "tags": {
-      "pt": "Anúncio, motion, direção",
-      "en": "Ad, motion, direction"
+      "pt": "Anúncio, motion, direção, SFX",
+      "en": "Ad, motion, direction, SFX"
     },
     "filter": "motion",
     "vimeoId": "",
@@ -47,6 +47,29 @@
   },
   {
     "id": 100002,
+    "name": {
+      "pt": "DESK — Motion com IA",
+      "en": "DESK — Motion with AI"
+    },
+    "client": "Müller",
+    "year": "2026",
+    "desc": {
+      "pt": "",
+      "en": ""
+    },
+    "tags": {
+      "pt": "Reels, motion, direção",
+      "en": "Reels, motion, direction"
+    },
+    "filter": "motion",
+    "vimeoId": "",
+    "src": "/trabalhos/desk-motion-com-ia_9x16.mp4",
+    "poster": "/trabalhos/desk-motion-com-ia_9x16.webp",
+    "orientation": "vertical",
+    "featured": false
+  },
+  {
+    "id": 100003,
     "name": {
       "pt": "DESK — Curvas de velocidade",
       "en": "DESK — Speed curves"
@@ -69,7 +92,7 @@
     "featured": false
   },
   {
-    "id": 100003,
+    "id": 100004,
     "name": {
       "pt": "Gloss Express — Pelotas (A)",
       "en": "Gloss Express — Pelotas (A)"
@@ -92,7 +115,7 @@
     "featured": false
   },
   {
-    "id": 100004,
+    "id": 100005,
     "name": {
       "pt": "Gloss Express — Pelotas (B)",
       "en": "Gloss Express — Pelotas (B)"
@@ -115,7 +138,7 @@
     "featured": false
   },
   {
-    "id": 100005,
+    "id": 100006,
     "name": {
       "pt": "Planilha inteligente — Bom dia (desktop)",
       "en": "Smart spreadsheet — Good morning (desktop)"
@@ -138,7 +161,7 @@
     "featured": false
   },
   {
-    "id": 100006,
+    "id": 100007,
     "name": {
       "pt": "Planilha inteligente — Bom dia (celular)",
       "en": "Smart spreadsheet — Good morning (mobile)"
