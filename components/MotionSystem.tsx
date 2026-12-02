@@ -45,9 +45,9 @@ const MAG_FORCE = 0.32;
 const DEPTH_CLAMP = 90;
 const DOLLY_FROM = 0.9;
 // esteira: até onde a curva vai (da base da tela até BELT_TOP·vh) e quanto ela inclina
-const BELT_TOP = 0.55;
-const BELT_ANGLE = 34;
-const LENS_BULGE = 0.07; // olho de peixe aproximado: +7% de largura, −4% de altura na base
+const BELT_TOP = 0.5; // do centro para cima: sem curva, sem lente
+const BELT_ANGLE = 18; // a curva agora vem da distorção; a inclinação só acompanha
+const LENS_MAX = 0.4; // distorção real (fração do bloco) colado na base da tela
 const CA_MAX = 5; // px de separação vermelho/ciano no movimento mais rápido
 const FPS = 24;
 
@@ -61,6 +61,9 @@ type Track = {
   bulge: number; // lente: estufa na horizontal perto da base
   ca: number; // aberração cromática (px), segue a velocidade da curva
   caOn: boolean;
+  lens: SVGFEDisplacementMapElement | null; // olho de peixe: filtro SVG próprio do bloco
+  lensId: string;
+  filterStr: string;
   y: number;
   s: number;
   vs: number; // dolly scale velocity (spring)
@@ -170,6 +173,79 @@ export default function MotionSystem() {
       { rootMargin: "25% 0px 25% 0px" }
     );
 
+    /*
+     * Olho de peixe de verdade: cada bloco da esteira ganha um filtro SVG
+     * (feDisplacementMap) com um mapa de lente. O mapa puxa a imagem para
+     * fora nas bordas e curva as linhas, mais forte na parte de baixo do
+     * bloco; a força (scale) segue a distância até a base da tela.
+     */
+    let lensDefs: SVGDefsElement | null = null;
+    let lensSvg: SVGSVGElement | null = null;
+    let lensMap = "";
+    const lensRun = Math.random().toString(36).slice(2, 7); // ids únicos por montagem
+    function makeLens() {
+      const NS = "http://www.w3.org/2000/svg";
+      if (!lensDefs) {
+        const svg = document.createElementNS(NS, "svg") as SVGSVGElement;
+        lensSvg = svg;
+        svg.setAttribute("width", "0");
+        svg.setAttribute("height", "0");
+        svg.setAttribute("aria-hidden", "true");
+        svg.style.position = "absolute";
+        lensDefs = document.createElementNS(NS, "defs");
+        svg.appendChild(lensDefs);
+        document.body.appendChild(svg);
+        const N = 128;
+        const c = document.createElement("canvas");
+        c.width = c.height = N;
+        const g = c.getContext("2d")!;
+        const img = g.createImageData(N, N);
+        for (let y = 0; y < N; y++)
+          for (let x = 0; x < N; x++) {
+            const u = x / (N - 1) - 0.5, v = y / (N - 1);
+            // o bloco inteiro passa pela lente (quando entra, só a parte de cima
+            // aparece); embaixo um pouco mais forte
+            const w = 0.55 + 0.45 * v;
+            const dx = -u * w; // amostra para dentro → a imagem estica para fora
+            const dy = u * u * 4 * 0.5 * (0.4 + 0.6 * v) - 0.06; // linhas curvam, bordas sobem
+            const i = (y * N + x) * 4;
+            img.data[i] = Math.round(clamp(0.5 + dx, 0, 1) * 255);
+            img.data[i + 1] = Math.round(clamp(0.5 + dy, 0, 1) * 255);
+            img.data[i + 2] = 128;
+            img.data[i + 3] = 255;
+          }
+        g.putImageData(img, 0, 0);
+        lensMap = c.toDataURL("image/png");
+      }
+      const id = `belt-lens-${lensRun}-${lensDefs!.childElementCount}`;
+      const f = document.createElementNS(NS, "filter");
+      f.setAttribute("id", id);
+      f.setAttribute("x", "0");
+      f.setAttribute("y", "0");
+      f.setAttribute("width", "1");
+      f.setAttribute("height", "1");
+      f.setAttribute("primitiveUnits", "objectBoundingBox");
+      f.setAttribute("color-interpolation-filters", "sRGB");
+      const fi = document.createElementNS(NS, "feImage");
+      fi.setAttribute("href", lensMap);
+      fi.setAttribute("x", "0");
+      fi.setAttribute("y", "0");
+      fi.setAttribute("width", "1");
+      fi.setAttribute("height", "1");
+      fi.setAttribute("preserveAspectRatio", "none");
+      fi.setAttribute("result", "map");
+      const dm = document.createElementNS(NS, "feDisplacementMap") as SVGFEDisplacementMapElement;
+      dm.setAttribute("in", "SourceGraphic");
+      dm.setAttribute("in2", "map");
+      dm.setAttribute("scale", "0");
+      dm.setAttribute("xChannelSelector", "R");
+      dm.setAttribute("yChannelSelector", "G");
+      f.appendChild(fi);
+      f.appendChild(dm);
+      lensDefs!.appendChild(f);
+      return { id, dm };
+    }
+
     function registerTrack(el: HTMLElement) {
       if (tracks.has(el)) return;
       const prog = el.hasAttribute("data-progress");
@@ -189,6 +265,7 @@ export default function MotionSystem() {
           if (!host.style.perspective) host.style.perspective = "1100px";
         } else el.dataset.beltSelf = "1";
       }
+      const lensSlot = belt && !isTouch ? makeLens() : null;
       const fromAttr = parseFloat(el.dataset.dolly || "");
       // no celular a distância é menor: a tela é pequena e o gesto é curto
       const from0 = Number.isFinite(fromAttr) && fromAttr > 0 ? fromAttr : DOLLY_FROM;
@@ -204,6 +281,9 @@ export default function MotionSystem() {
         bulge: 0,
         ca: 0,
         caOn: false,
+        lens: lensSlot ? lensSlot.dm : null,
+        lensId: lensSlot ? lensSlot.id : "",
+        filterStr: "",
         y: 0,
         s: dolly ? from : 1,
         vs: 0,
@@ -567,16 +647,21 @@ export default function MotionSystem() {
             if (t.el.dataset.beltSelf) t.el.style.setProperty("transform", `perspective(1100px) rotateX(${na.toFixed(2)}deg)`);
             else t.el.style.setProperty("rotate", `x ${na.toFixed(2)}deg`);
           }
+          // filtro = lente (distorção real) + aberração; em repouso, nenhum
+          const parts: string[] = [];
+          if (t.lens && t.bulge > 0.015) {
+            t.lens.setAttribute("scale", (LENS_MAX * t.bulge).toFixed(4));
+            parts.push(`url(#${t.lensId})`);
+          }
           if (t.ca > 0.35) {
             const c = t.ca.toFixed(2);
-            t.el.style.setProperty(
-              "filter",
-              `drop-shadow(${c}px 0 0 rgba(255,40,70,.55)) drop-shadow(-${c}px 0 0 rgba(40,220,255,.5))`
-            );
-            t.caOn = true;
-          } else if (t.caOn) {
-            t.el.style.removeProperty("filter"); // devolve o filtro do .reveal
-            t.caOn = false;
+            parts.push(`drop-shadow(${c}px 0 0 rgba(255,40,70,.55)) drop-shadow(-${c}px 0 0 rgba(40,220,255,.5))`);
+          }
+          const fs = parts.join(" ");
+          if (fs !== t.filterStr) {
+            if (fs) t.el.style.setProperty("filter", fs);
+            else t.el.style.removeProperty("filter"); // devolve o filtro do .reveal
+            t.filterStr = fs;
           }
         }
         if (Math.abs(ny - t.y) > 0.01 || Math.abs(ns - t.s) > 0.00005) {
@@ -585,8 +670,7 @@ export default function MotionSystem() {
           if (t.depth || t.belt) t.el.style.setProperty("translate", `0 ${ny.toFixed(2)}px`);
           if (t.dolly) t.el.style.setProperty("scale", ns.toFixed(4));
           else if (t.belt) {
-            const b = small ? t.bulge * 0.5 : t.bulge;
-            t.el.style.setProperty("scale", `${(ns * (1 + LENS_BULGE * b)).toFixed(4)} ${(ns * (1 - LENS_BULGE * 0.6 * b)).toFixed(4)}`);
+            t.el.style.setProperty("scale", ns.toFixed(4));
           }
         }
         // glitch: tranco horizontal curto enquanto a aberração está forte
@@ -694,7 +778,13 @@ export default function MotionSystem() {
       tracks.forEach((t) => {
         t.el.style.removeProperty("translate");
         t.el.style.removeProperty("scale");
+        if (t.belt) {
+          t.el.style.removeProperty("rotate");
+          t.el.style.removeProperty("filter");
+          if (t.el.dataset.beltSelf) t.el.style.removeProperty("transform");
+        }
       });
+      lensSvg?.remove(); // sem isso, uma nova montagem deixava filtros antigos com o mesmo id
       kins.forEach((k) => {
         k.el.style.removeProperty("font-variation-settings");
         k.chars.forEach((c) => c.style.removeProperty("font-variation-settings"));
