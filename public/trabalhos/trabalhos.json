@@ -4,12 +4,16 @@
       "pt": "Minha Trajetória",
       "en": "My Path"
     },
-    "client": "Bruno Müller",
+    "client": "Autoral",
     "year": "2026",
     "filter": "motion",
     "tags": {
-      "pt": "Motion, colagem, direção",
-      "en": "Motion, collage, direction"
+      "pt": "Roteiro, colagem, motion, direção",
+      "en": "Script, collage, motion, direction"
+    },
+    "desc": {
+      "pt": "Treze anos de ofício contados como dossiê: blueprint, recibo, nota de celular. Cada objeto entra como prova, não como enfeite.",
+      "en": "Thirteen years of craft told as a dossier: blueprint, receipt, phone note. Every object is evidence, not decoration."
     }
   },
   "muller-ia-com-direcao_9x16.mp4": {
@@ -21,8 +25,12 @@
     "year": "2026",
     "filter": "motion",
     "tags": {
-      "pt": "Anúncio, motion, direção, SFX",
-      "en": "Ad, motion, direction, SFX"
+      "pt": "Anúncio, motion, locução, SFX",
+      "en": "Ad, motion, voiceover, SFX"
+    },
+    "desc": {
+      "pt": "Anúncio da tese da Müller: a IA executa, a direção decide. Releitura de uma referência com objetos, identidade e voz próprios.",
+      "en": "Ad for Müller's thesis: AI executes, direction decides. A reference reworked with our own objects, identity and voice."
     }
   },
   "desk-motion-com-ia_9x16.mp4": {
@@ -36,6 +44,10 @@
     "tags": {
       "pt": "Reels, motion, direção",
       "en": "Reels, motion, direction"
+    },
+    "desc": {
+      "pt": "Reels de lançamento do método DESK: por que motion feito por IA sem direção sai genérico, e o que muda quando existe identidade.",
+      "en": "Launch Reels for the DESK method: why AI motion without direction comes out generic, and what changes when there is identity."
     }
   },
   "desk-curvas-de-velocidade_9x16.mp4": {
@@ -47,14 +59,18 @@
     "year": "2026",
     "filter": "motion",
     "tags": {
-      "pt": "Motion educativo",
-      "en": "Educational motion"
+      "pt": "Motion educativo, roteiro",
+      "en": "Educational motion, script"
+    },
+    "desc": {
+      "pt": "Aula de easing em motion: linear, ease in, ease out e overshoot explicados com um carro, um gráfico e um caderno na mesa de corte.",
+      "en": "An easing lesson in motion: linear, ease in, ease out and overshoot explained with a car, a graph and a notebook on the cutting mat."
     }
   },
   "gloss-express-pelotas-a_9x16.mp4": {
     "name": {
-      "pt": "Gloss Express — Pelotas (A)",
-      "en": "Gloss Express — Pelotas (A)"
+      "pt": "Gloss Express em Pelotas — versão A",
+      "en": "Gloss Express in Pelotas — cut A"
     },
     "client": "Gloss Express",
     "year": "2026",
@@ -62,19 +78,27 @@
     "tags": {
       "pt": "UGC, motion de interface",
       "en": "UGC, interface motion"
+    },
+    "desc": {
+      "pt": "Criadora local e a interface do app animada sobre ela: mostra os salões mais perto em Pelotas sem tirar o rosto da tela.",
+      "en": "A local creator with the app interface animated over her: shows the nearest salons in Pelotas without taking the face off screen."
     }
   },
   "gloss-express-pelotas-b_9x16.mp4": {
     "name": {
-      "pt": "Gloss Express — Pelotas (B)",
-      "en": "Gloss Express — Pelotas (B)"
+      "pt": "Gloss Express em Pelotas — versão B",
+      "en": "Gloss Express in Pelotas — cut B"
     },
     "client": "Gloss Express",
     "year": "2026",
     "filter": "brand-film",
     "tags": {
-      "pt": "UGC, motion de interface",
-      "en": "UGC, interface motion"
+      "pt": "UGC, motion de interface, teste A/B",
+      "en": "UGC, interface motion, A/B test"
+    },
+    "desc": {
+      "pt": "Segunda versão do mesmo anúncio, com outro gancho e ritmo, para testar no tráfego qual converte melhor.",
+      "en": "Second cut of the same ad, with a different hook and pace, to test in paid traffic which one converts better."
     }
   },
   "vendramini-bom-dia-desktop_16x9.mp4": {
@@ -88,6 +112,10 @@
     "tags": {
       "pt": "Motion de produto, SaaS",
       "en": "Product motion, SaaS"
+    },
+    "desc": {
+      "pt": "Abertura do produto: o painel cumprimenta a médica pelo nome e entrega o dia da clínica em uma tela.",
+      "en": "Product opening: the dashboard greets the doctor by name and hands over the clinic's day in one screen."
     }
   },
   "vendramini-bom-dia-celular_9x16.mp4": {
@@ -101,6 +129,10 @@
     "tags": {
       "pt": "Motion de produto, SaaS",
       "en": "Product motion, SaaS"
+    },
+    "desc": {
+      "pt": "A mesma abertura no celular: da saudação à agenda do dia, com os cards entrando na ordem em que a médica vai precisar deles.",
+      "en": "The same opening on mobile: from the greeting to the day's schedule, cards arriving in the order the doctor will need them."
     }
   }
 }

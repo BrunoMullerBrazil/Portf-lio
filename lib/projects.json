@@ -2,8 +2,8 @@
   {
     "id": 6,
     "name": {
-      "pt": "Vídeo Tráfego Dinâmico",
-      "en": "Vídeo Tráfego Dinâmico"
+      "pt": "Edit dinâmico para tráfego",
+      "en": "Dynamic edit for paid traffic"
     },
     "client": "Gloss Company",
     "year": "2026",
@@ -22,8 +22,8 @@
   {
     "id": 1,
     "name": {
-      "pt": "Gloss na Estrada — Transição Floripa–Curitiba",
-      "en": "Gloss na Estrada — Transição Floripa–Curitiba"
+      "pt": "Gloss na Estrada — Floripa a Curitiba",
+      "en": "Gloss on the Road — Floripa to Curitiba"
     },
     "client": "Gloss Express",
     "year": "2025",
@@ -42,14 +42,14 @@
   {
     "id": 2,
     "name": {
-      "pt": "Motion Outubro Gloss",
-      "en": "Motion Outubro Gloss"
+      "pt": "Gloss em Paris — Prêmio Outubro",
+      "en": "Gloss in Paris — October Award"
     },
     "client": "Gloss Express",
     "year": "2025",
     "desc": {
-      "pt": "Direção que transformou a bisnaga Gloss em Torre Eiffel, revelando a vencedora e seu prêmio: Paris.",
-      "en": "Direction that turned the Gloss tube into the Eiffel Tower, revealing the winner and her prize: Paris."
+      "pt": "A bisnaga de tinta vira Torre Eiffel para revelar o salão vencedor e o prêmio: uma viagem a Paris.",
+      "en": "The colour tube becomes the Eiffel Tower to reveal the winning salon and its prize: a trip to Paris."
     },
     "tags": {
       "pt": "Motion, storytelling, direção",
@@ -62,14 +62,14 @@
   {
     "id": 3,
     "name": {
-      "pt": "Institucional Retenção Day Toyota",
-      "en": "Institucional Retenção Day Toyota"
+      "pt": "Retenção Day",
+      "en": "Retention Day"
     },
     "client": "Hai Toyota",
     "year": "2025",
     "desc": {
-      "pt": "Direção que priorizou a mobilização real das equipes — e transformou a ação em prova institucional.",
-      "en": "Direction that prioritized the team's real mobilization — turning the initiative into institutional proof."
+      "pt": "5.000 ligações e 400 retenções a mais. A direção filmou gente trabalhando em vez de encenar, e a ação virou prova institucional.",
+      "en": "5,000 calls and 400 extra retentions. The direction filmed people working instead of staging, and the event became institutional proof."
     },
     "tags": {
       "pt": "Direção, montagem, cor, captação",
@@ -82,10 +82,10 @@
   {
     "id": 4,
     "name": {
-      "pt": "Vídeo Promocional Campanha",
-      "en": "Vídeo Promocional Campanha"
+      "pt": "Gloss Week — chamada da campanha",
+      "en": "Gloss Week — campaign call"
     },
-    "client": "",
+    "client": "Gloss Company",
     "year": "2026",
     "desc": {
       "pt": "Introdução dos benefícios da campanha para clientes B2B.",
@@ -102,8 +102,8 @@
   {
     "id": 5,
     "name": {
-      "pt": "Vídeo Institucional para LP Tráfego",
-      "en": "Vídeo Institucional para LP Tráfego"
+      "pt": "Depoimento Jessica — landing page",
+      "en": "Jessica testimonial — landing page"
     },
     "client": "Gloss Company",
     "year": "2025",
@@ -122,8 +122,8 @@
   {
     "id": 7,
     "name": {
-      "pt": "Vídeo Reel Viral Depoimento",
-      "en": "Vídeo Reel Viral Depoimento"
+      "pt": "Aline — ecossistema Gloss",
+      "en": "Aline — Gloss ecosystem"
     },
     "client": "Gloss Company",
     "year": "2026",
@@ -142,8 +142,8 @@
   {
     "id": 8,
     "name": {
-      "pt": "Chamada para Campanha Prêmio B2B",
-      "en": "Chamada para Campanha Prêmio B2B"
+      "pt": "Prêmio B2B — chamada",
+      "en": "B2B Award — call"
     },
     "client": "Gloss Company",
     "year": "2026",
