@@ -24,7 +24,8 @@ import { usePathname } from "next/navigation";
  *   dolly     [data-dolly]               frame scales in as it enters
  *             [data-dolly="1.08"]        …or arrives close (bigger) and backs off
  *   esteira   [data-belt]                enters curved over the bottom edge, like
- *                                        a belt rolling round a drum, and flattens
+ *                                        a belt rolling round a drum (bulging
+ *                                        toward the viewer), and flattens
  *                                        as it rises (perspective rotateX)
  *   scrub     [data-progress="a b"]      writes --prog 0→1 (top at a·vh →
  *                                        bottom at b·vh); CSS maps it
@@ -465,7 +466,7 @@ export default function MotionSystem() {
           // 0 acima de BELT_TOP·vh, 1 encostado na base: a curva do rolo
           const k = clamp((r.top - t.y - vh * BELT_TOP) / (vh * (1 - BELT_TOP)), 0, 1);
           const e = k * k * (3 - 2 * k);
-          ta = -BELT_ANGLE * (small ? 0.7 : 1) * e;
+          ta = BELT_ANGLE * (small ? 0.7 : 1) * e; // positivo: a base vem para fora, o rolo fica do lado de quem vê
           ty += 46 * e;
           ts *= 1 - 0.05 * e;
         }
