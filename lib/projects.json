@@ -162,18 +162,18 @@
   {
     "id": 9,
     "name": {
-      "pt": "WhatsApp Bundle",
-      "en": "WhatsApp Bundle"
+      "pt": "WhatsApp Bundle — campanha de disparo",
+      "en": "WhatsApp Bundle — broadcast campaign"
     },
-    "client": "",
+    "client": "Gloss Company",
     "year": "",
     "desc": {
-      "pt": "",
-      "en": ""
+      "pt": "Vídeo da campanha de disparo no WhatsApp, feito para ser assistido direto na conversa, no celular.",
+      "en": "Video for the WhatsApp broadcast campaign, made to be watched right inside the chat, on the phone."
     },
     "tags": {
-      "pt": "",
-      "en": ""
+      "pt": "Campanha de disparo, WhatsApp",
+      "en": "Broadcast campaign, WhatsApp"
     },
     "filter": "brand-film",
     "vimeoId": "1222803437",
