@@ -67,6 +67,7 @@ export default function Services() {
     >
       <div
         className="section-head reveal m-head"
+        data-belt
         data-guided
         style={{
           display: "flex",
@@ -87,7 +88,7 @@ export default function Services() {
 
       <div className="services-grid" ref={gridRef}>
         {SERVICES.map((s) => (
-          <div className="svc" key={s.n} data-spot data-dolly="1.1">
+          <div className="svc" key={s.n} data-spot data-belt>
             <div className="svc-n" data-depth="-0.02">
               {s.n}
             </div>

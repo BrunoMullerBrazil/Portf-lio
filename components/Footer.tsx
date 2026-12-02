@@ -31,7 +31,7 @@ export default function Footer() {
       data-scene="06"
       data-scene-label={t({ pt: "Créditos", en: "Credits" }, lang)}
     >
-      <ul className="credits-roll reveal">
+      <ul className="credits-roll reveal" data-belt>
         {CREDITS.map((c) => (
           <li key={c.v + c.k.pt}>
             <span className="credits-k">{t(c.k, lang)}</span>

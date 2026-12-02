@@ -889,7 +889,7 @@ body.site-ready .wa-float {
 .cine-meta.cine-swap[data-dir="next"]{transform:translateX(-14px);}
 .cine-meta.cine-swap[data-dir="prev"]{transform:translateX(14px);}
 /* dolly-in is written as `scale` by JS; keep it from fighting fullscreen */
-.cine-frame:fullscreen{scale:1 !important;}
+.cine-frame:fullscreen{scale:1 !important;rotate:none !important;translate:none !important;}
 
 /* ── Contact rows: the rule line draws in, then the row focuses ──
    (also fixes the old cascade bug where .clink's own transition list
