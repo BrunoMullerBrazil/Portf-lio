@@ -23,8 +23,10 @@ import { usePathname } from "next/navigation";
  *   depth     [data-depth="0.05"]        scroll parallax (+ slower, − faster)
  *   dolly     [data-dolly]               frame scales in as it enters
  *             [data-dolly="1.08"]        …or arrives close (bigger) and backs off
- *   esteira   [data-belt]                enters curved over the bottom edge, like
- *                                        a belt rolling round a drum (bulging
+ *   lente     [data-belt]                the lower half of the screen is one
+ *                                        fisheye lens: every block shows its own
+ *                                        crop of the same screen-space map, so the
+ *                                        curve runs uniformly across blocks (was
  *                                        toward the viewer), and flattens
  *                                        as it rises (perspective rotateX)
  *   scrub     [data-progress="a b"]      writes --prog 0→1 (top at a·vh →
@@ -44,10 +46,9 @@ const MAG_DIST = 90;
 const MAG_FORCE = 0.32;
 const DEPTH_CLAMP = 90;
 const DOLLY_FROM = 0.9;
-// esteira: até onde a curva vai (da base da tela até BELT_TOP·vh) e quanto ela inclina
-const BELT_TOP = 0.5; // do centro para cima: sem curva, sem lente
-const BELT_ANGLE = 18; // a curva agora vem da distorção; a inclinação só acompanha
-const LENS_MAX = 0.4; // distorção real (fração do bloco) colado na base da tela
+// lente: uma só, a da tela. Do centro para cima, nenhuma distorção.
+const LENS_TOP = 0.5;
+const LENS_PX = 0.2; // força do deslocamento, em fração da largura da tela
 const CA_MAX = 5; // px de separação vermelho/ciano no movimento mais rápido
 const FPS = 24;
 
@@ -61,8 +62,16 @@ type Track = {
   bulge: number; // lente: estufa na horizontal perto da base
   ca: number; // aberração cromática (px), segue a velocidade da curva
   caOn: boolean;
-  lens: SVGFEDisplacementMapElement | null; // olho de peixe: filtro SVG próprio do bloco
+  lens: SVGFEDisplacementMapElement | null; // olho de peixe: filtro SVG do bloco…
+  lensImg: SVGFEImageElement | null; // …que recorta o mapa da tela na posição do bloco
+  lensF: SVGFilterElement | null;
   lensId: string;
+  lensOn: boolean; // o bloco está na metade de baixo da tela
+  lx: number;
+  ly: number;
+  lw: number;
+  lh: number;
+  e: number; // quanto do bloco está na metade de baixo (0–1), pesa a aberração
   filterStr: string;
   y: number;
   s: number;
@@ -200,14 +209,15 @@ export default function MotionSystem() {
         c.width = c.height = N;
         const g = c.getContext("2d")!;
         const img = g.createImageData(N, N);
+        // mapa da TELA inteira (x, y de 0 a 1): metade de cima neutra, embaixo
+        // a imagem estica para fora e as linhas curvam — mais forte na base
         for (let y = 0; y < N; y++)
           for (let x = 0; x < N; x++) {
             const u = x / (N - 1) - 0.5, v = y / (N - 1);
-            // o bloco inteiro passa pela lente (quando entra, só a parte de cima
-            // aparece); embaixo um pouco mais forte
-            const w = 0.55 + 0.45 * v;
-            const dx = -u * w; // amostra para dentro → a imagem estica para fora
-            const dy = u * u * 4 * 0.5 * (0.4 + 0.6 * v) - 0.06; // linhas curvam, bordas sobem
+            const k = clamp((v - LENS_TOP) / (1 - LENS_TOP), 0, 1);
+            const w = Math.pow(k * k * (3 - 2 * k), 1.2);
+            const dx = -u * w * 0.9; // amostra para dentro → estica para fora
+            const dy = u * u * 4 * w * 0.35 - w * 0.05; // bordas sobem, base curva
             const i = (y * N + x) * 4;
             img.data[i] = Math.round(clamp(0.5 + dx, 0, 1) * 255);
             img.data[i + 1] = Math.round(clamp(0.5 + dy, 0, 1) * 255);
@@ -224,7 +234,8 @@ export default function MotionSystem() {
       f.setAttribute("y", "0");
       f.setAttribute("width", "1");
       f.setAttribute("height", "1");
-      f.setAttribute("primitiveUnits", "objectBoundingBox");
+      f.setAttribute("filterUnits", "userSpaceOnUse");
+      f.setAttribute("primitiveUnits", "userSpaceOnUse");
       f.setAttribute("color-interpolation-filters", "sRGB");
       const fi = document.createElementNS(NS, "feImage");
       fi.setAttribute("href", lensMap);
@@ -243,7 +254,7 @@ export default function MotionSystem() {
       f.appendChild(fi);
       f.appendChild(dm);
       lensDefs!.appendChild(f);
-      return { id, dm };
+      return { id, dm, fi: fi as SVGFEImageElement, f };
     }
 
     function registerTrack(el: HTMLElement) {
@@ -255,16 +266,6 @@ export default function MotionSystem() {
       }
       const dolly = el.hasAttribute("data-dolly");
       const belt = el.hasAttribute("data-belt");
-      if (belt) {
-        el.style.transformOrigin = "50% 0%";
-        // a perspectiva vai no pai — menos no body/html: ali ela tornaria o
-        // body o bloco de referência de tudo que é position:fixed (grão,
-        // menu, WhatsApp) e esticaria a página
-        const host = el.parentElement;
-        if (host && host !== document.body && host !== document.documentElement) {
-          if (!host.style.perspective) host.style.perspective = "1100px";
-        } else el.dataset.beltSelf = "1";
-      }
       const lensSlot = belt && !isTouch ? makeLens() : null;
       const fromAttr = parseFloat(el.dataset.dolly || "");
       // no celular a distância é menor: a tela é pequena e o gesto é curto
@@ -282,7 +283,15 @@ export default function MotionSystem() {
         ca: 0,
         caOn: false,
         lens: lensSlot ? lensSlot.dm : null,
+        lensImg: lensSlot ? lensSlot.fi : null,
+        lensF: lensSlot ? lensSlot.f : null,
         lensId: lensSlot ? lensSlot.id : "",
+        lensOn: false,
+        lx: 0,
+        ly: 0,
+        lw: 0,
+        lh: 0,
+        e: 0,
         filterStr: "",
         y: 0,
         s: dolly ? from : 1,
@@ -554,17 +563,16 @@ export default function MotionSystem() {
           const prog = clamp((vh - top0) / (vh * 0.75), 0, 1);
           ts = t.from + (1 - t.from) * easeOut(prog);
         }
-        let ta = 0;
         if (t.belt) {
-          // 0 acima de BELT_TOP·vh, 1 encostado na base: a curva do rolo
-          const k = clamp((r.top - t.y - vh * BELT_TOP) / (vh * (1 - BELT_TOP)), 0, 1);
-          const e = k * k * (3 - 2 * k);
-          ta = BELT_ANGLE * (small ? 0.7 : 1) * e; // positivo: a base vem para fora, o rolo fica do lado de quem vê
-          ty += 46 * e;
-          ts *= 1 - 0.05 * e;
-          t.bulge = e;
+          // posição do bloco na tela: é ela que escolhe o pedaço do mapa da lente
+          t.lx = r.left;
+          t.ly = r.top - t.y;
+          t.lw = t.el.offsetWidth;
+          t.lh = t.el.offsetHeight;
+          t.lensOn = r.bottom > vh * LENS_TOP + 2 && r.top < vh;
+          t.e = clamp((r.bottom - vh * LENS_TOP) / (vh * (1 - LENS_TOP)), 0, 1);
         }
-        writes.push([t, ty, ts, ta]);
+        writes.push([t, ty, ts, 0]);
       });
 
       // ── Kinetic type: reads
@@ -635,22 +643,20 @@ export default function MotionSystem() {
         const ny = lerp(t.y, ty, 0.18);
         let ns = t.s;
         if (t.dolly) [ns, t.vs] = spring(t.s, t.vs, ts, dts, 120, 0.78);
-        else if (t.belt) ns = lerp(t.s, ts, 0.18);
         if (t.belt) {
-          const na = lerp(t.rx, ta, 0.18);
-          // aberração + glitch: proporcionais à velocidade da curva (graus/s)
-          const vel = Math.abs(na - t.rx) / Math.max(dts, 1 / 240);
-          const caT = small ? 0 : clamp(vel * 0.05, 0, CA_MAX);
+          // aberração + glitch: velocidade do scroll × quanto o bloco está na lente
+          const caT = small ? 0 : clamp(speed * 2.4 * t.e, 0, CA_MAX);
           t.ca = caT > t.ca ? lerp(t.ca, caT, 0.5) : lerp(t.ca, caT, 0.12);
-          if (Math.abs(na - t.rx) > 0.01) {
-            t.rx = na;
-            if (t.el.dataset.beltSelf) t.el.style.setProperty("transform", `perspective(1100px) rotateX(${na.toFixed(2)}deg)`);
-            else t.el.style.setProperty("rotate", `x ${na.toFixed(2)}deg`);
-          }
-          // filtro = lente (distorção real) + aberração; em repouso, nenhum
           const parts: string[] = [];
-          if (t.lens && t.bulge > 0.015) {
-            t.lens.setAttribute("scale", (LENS_MAX * t.bulge).toFixed(4));
+          if (t.lens && t.lensImg && t.lensF && t.lensOn) {
+            // o mapa cobre a tela; no espaço do bloco ele começa em (-x, -y)
+            t.lensImg.setAttribute("x", (-t.lx).toFixed(1));
+            t.lensImg.setAttribute("y", (-t.ly).toFixed(1));
+            t.lensImg.setAttribute("width", String(vw));
+            t.lensImg.setAttribute("height", String(vh));
+            t.lensF.setAttribute("width", String(t.lw));
+            t.lensF.setAttribute("height", String(t.lh));
+            t.lens.setAttribute("scale", (vw * LENS_PX).toFixed(1));
             parts.push(`url(#${t.lensId})`);
           }
           if (t.ca > 0.35) {
@@ -667,11 +673,8 @@ export default function MotionSystem() {
         if (Math.abs(ny - t.y) > 0.01 || Math.abs(ns - t.s) > 0.00005) {
           t.y = ny;
           t.s = ns;
-          if (t.depth || t.belt) t.el.style.setProperty("translate", `0 ${ny.toFixed(2)}px`);
+          if (t.depth) t.el.style.setProperty("translate", `0 ${ny.toFixed(2)}px`);
           if (t.dolly) t.el.style.setProperty("scale", ns.toFixed(4));
-          else if (t.belt) {
-            t.el.style.setProperty("scale", ns.toFixed(4));
-          }
         }
         // glitch: tranco horizontal curto enquanto a aberração está forte
         if (t.belt && t.ca > 1.2) {
@@ -781,7 +784,6 @@ export default function MotionSystem() {
         if (t.belt) {
           t.el.style.removeProperty("rotate");
           t.el.style.removeProperty("filter");
-          if (t.el.dataset.beltSelf) t.el.style.removeProperty("transform");
         }
       });
       lensSvg?.remove(); // sem isso, uma nova montagem deixava filtros antigos com o mesmo id
