@@ -233,7 +233,7 @@ export default function WorksArchive() {
     const ratio = p.orientation === "vertical" ? 9 / 16 : 16 / 9;
     let w = Math.min(vw * 0.86, 1180);
     let h = w / ratio;
-    const maxH = vh * 0.78;
+    const maxH = vh * (p.desc.pt ? 0.7 : 0.78); // com descrição, sobra lugar para ela embaixo
     if (h > maxH) {
       h = maxH;
       w = h * ratio;
@@ -457,6 +457,7 @@ export default function WorksArchive() {
                   <span className="arc-num">{playing.num}</span>
                   <span className="arc-name">{t(playing.name, lang)}</span>
                   <span className="arc-client">{[playing.client, playing.year].filter(Boolean).join(" • ")}</span>
+                  {t(playing.desc, lang) && <span className="arc-desc">{t(playing.desc, lang)}</span>}
                 </div>
                 <button type="button" className="arc-close arc-close-player" onClick={stopPlaying} aria-label={t(L.closePlayer, lang)}>
                   <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
