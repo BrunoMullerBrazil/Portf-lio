@@ -88,7 +88,7 @@ export default function About() {
           </div>
           <Scrub className="about-lead" range=".88 .5" text={tr(dict.aboutPara1, lang)} />
         </div>
-        <div className="about-body">
+        <div className="about-body" data-dolly="1.06">
           <Scrub className="about-text" range=".92 .5" text={tr(dict.aboutPara2, lang)} />
           {/* MotionSystem watches for nodes mounted later (this one only
               exists in one language), so late blocks get scrubbed too. */}
@@ -114,7 +114,7 @@ export default function About() {
       </section>
 
       {/* eslint-disable @next/next/no-img-element */}
-      <div className="client-marquee" aria-label="Clientes">
+      <div className="client-marquee" aria-label="Clientes" data-dolly="1.06">
         <div className="client-track">
           <div className="client-group">
             {LOGOS.map((l) => (
